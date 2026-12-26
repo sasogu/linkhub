@@ -26,6 +26,10 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) {
     return; // dejar que el navegador gestione la solicitud
   }
+  // No guardar en caché el retorno de OAuth (la URL contiene el código de autorización)
+  if (url.searchParams.has('code')) {
+    return;
+  }
   event.respondWith(
     caches.open(CACHE_NAME).then(cache => {
       return cache.match(event.request).then(response => {

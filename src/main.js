@@ -1,5 +1,5 @@
 import './style.css'
-import { escapeHtml, safeUrl } from './security.js'
+import { escapeHtml, safeUrl, stripOAuthParams } from './security.js'
 
 const app = document.querySelector('#app')
 
@@ -857,13 +857,11 @@ if ('serviceWorker' in navigator) {
   try {
     const url = new URL(window.location.href);
     const code = url.searchParams.get('code');
-    if (code) {
-      await exchangeCodeForToken(code);
-      // limpiar parámetros
-      url.searchParams.delete('code');
-      url.searchParams.delete('state');
-      history.replaceState({}, '', url.toString());
+    if (code || url.searchParams.has('error')) {
+      // limpiar parámetros antes del canje, para que no queden en la URL si falla
+      history.replaceState({}, '', stripOAuthParams(url.href));
     }
+    if (code) await exchangeCodeForToken(code);
   } catch (e) {
     console.warn('OAuth Dropbox:', e);
   } finally {
