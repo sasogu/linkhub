@@ -19,8 +19,14 @@ test('safeUrl keeps ordinary and legacy links unchanged', () => {
   }
 });
 
+test('safeUrl keeps links to other apps and local files', () => {
+  for (const url of ['obsidian://open?vault=x', 'tg://resolve?domain=x', 'magnet:?xt=urn:btih:1', 'file:///srv/doc.pdf', 'localhost:3000']) {
+    assert.equal(safeUrl(url), url);
+  }
+});
+
 test('safeUrl rejects script-capable schemes, even obfuscated', () => {
-  for (const url of ['javascript:alert(1)', ' JaVaScRiPt:alert(1)', 'java\nscript:alert(1)', '\u0001javascript:alert(1)', 'data:text/html,x', 'vbscript:x', 'blob:https://example.com/x', '', null]) {
+  for (const url of ['javascript:alert(1)', ' JaVaScRiPt:alert(1)', 'java\nscript:alert(1)', '\u0001javascript:alert(1)', 'data:text/html,x', 'vbscript:x', 'blob:https://example.com/x', 'java\tscript:alert(1)', 'filesystem:https://example.com/x', 'http://[', '', null]) {
     assert.equal(safeUrl(url), null);
   }
 });
