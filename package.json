@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "node generate-sw.cjs && vite build",
     "preview": "vite preview",
+    "test": "node --test",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist"
   },

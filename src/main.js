@@ -1,4 +1,5 @@
 import './style.css'
+import { escapeHtml, safeUrl } from './security.js'
 
 const app = document.querySelector('#app')
 
@@ -322,14 +323,14 @@ function updateFilters() {
   const links = getLinks();
   const categories = getAllCategories(links).sort((a, b) => a.localeCompare(b, 'es', {sensitivity:'base'}));
   const tags = getAllTags(links).sort((a, b) => a.localeCompare(b, 'es', {sensitivity:'base'}));
-  filterCategory.innerHTML = '<option value="">Todas</option>' + categories.map(c => `<option value="${c}">${c}</option>`).join('');
-  filterTag.innerHTML = '<option value="">Todas</option>' + tags.map(t => `<option value="${t}">${t}</option>`).join('');
+  filterCategory.innerHTML = '<option value="">Todas</option>' + categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  filterTag.innerHTML = '<option value="">Todas</option>' + tags.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
   // Poblar datalists manteniendo la capacidad de escribir nuevos valores
   if (categoriesDatalist) {
-    categoriesDatalist.innerHTML = categories.map(c => `<option value="${c}"></option>`).join('');
+    categoriesDatalist.innerHTML = categories.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
   }
   if (tagsDatalist) {
-    tagsDatalist.innerHTML = tags.map(t => `<option value="${t}"></option>`).join('');
+    tagsDatalist.innerHTML = tags.map(t => `<option value="${escapeHtml(t)}"></option>`).join('');
   }
 }
 
@@ -360,10 +361,10 @@ function renderLinks() {
   pinned.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'es', {sensitivity:'base'}));
   normal.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'es', {sensitivity:'base'}));
   const render = arr => arr.map((link) => `
-    <div class="link-item${link.pinned ? ' pinned' : ''}" data-id="${link.id}">
-      <a href="${link.url}" target="_blank">${link.title}</a>
-      <div><strong>Categoría:</strong> ${link.category || '-'}</div>
-      <div><strong>Etiquetas:</strong> ${link.tags ? link.tags.join(', ') : '-'}</div>
+    <div class="link-item${link.pinned ? ' pinned' : ''}" data-id="${escapeHtml(link.id)}">
+      <a${safeUrl(link.url) ? ` href="${escapeHtml(safeUrl(link.url))}"` : ''} target="_blank" rel="noopener">${escapeHtml(link.title)}</a>
+      <div><strong>Categoría:</strong> ${escapeHtml(link.category || '-')}</div>
+      <div><strong>Etiquetas:</strong> ${escapeHtml(link.tags ? link.tags.join(', ') : '-')}</div>
       <div class="link-actions">
         <button class="edit-link icon-btn" aria-label="Editar" title="Editar">
           <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM21.41 6.34c.39-.39.39-1.02 0-1.41L19.07 2.59a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
