@@ -575,6 +575,24 @@ function setStoredDropboxAuth(auth) {
   else localStorage.removeItem('dropboxAuth');
 }
 
+// Cuenta con la que se sincronizaron los enlaces de este navegador. Se conserva
+// al desconectar, para avisar antes de mezclarlos con los de otra cuenta.
+function rememberDropboxAccount(accountId) {
+  if (!accountId) return;
+  if (localStorage.getItem('dropboxAccountId') !== accountId) localStorage.removeItem('dropboxRev');
+  localStorage.setItem('dropboxAccountId', accountId);
+}
+function confirmDropboxAccount(accountId) {
+  const previous = localStorage.getItem('dropboxAccountId');
+  const count = getActiveItems().length;
+  if (!previous || !accountId || previous === accountId || !count) return true;
+  return confirm(
+    'Esta cuenta de Dropbox no es la que usaste la última vez en este navegador.\n\n' +
+    `Si continúas, los enlaces que tienes aquí (${count}) se mezclarán con los de esta cuenta y se subirán a ella.\n\n` +
+    '¿Quieres mezclarlos? Si cancelas, no se conectará y tus enlaces no cambiarán.'
+  );
+}
+
 async function sha256Base64Url(str) {
   const enc = new TextEncoder();
   const data = enc.encode(str);
@@ -629,6 +647,15 @@ async function exchangeCodeForToken(code) {
   });
   if (!res.ok) throw new Error('No se pudo obtener el token de Dropbox');
   const data = await res.json();
+  if (!confirmDropboxAccount(data.account_id)) {
+    // No se guarda el acceso; se anula también en Dropbox.
+    fetch('https://api.dropboxapi.com/2/auth/token/revoke', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${data.access_token}` }
+    }).catch(() => {});
+    return;
+  }
+  rememberDropboxAccount(data.account_id);
   const expires_at = ts() + (data.expires_in ? (data.expires_in*1000 - 60*1000) : 3*3600*1000);
   setStoredDropboxAuth({
     access_token: data.access_token,
@@ -691,6 +718,7 @@ async function dbxGetAccountName() {
     });
     if (!res.ok) return null;
     const j = await res.json();
+    rememberDropboxAccount(j.account_id);
     return j.name?.display_name || null;
   } catch { return null; }
 }
