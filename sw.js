@@ -1,4 +1,4 @@
-const CACHE_VERSION = '0.3.1'; // Este valor será reemplazado automáticamente
+const CACHE_VERSION = '0.3.2'; // Este valor será reemplazado automáticamente
 const CACHE_NAME = `linkhub-cache-${CACHE_VERSION}`;
 
 self.addEventListener('install', event => {
@@ -25,6 +25,10 @@ self.addEventListener('fetch', event => {
   // No interceptar peticiones cross-origin (p. ej., Dropbox APIs)
   if (url.origin !== self.location.origin) {
     return; // dejar que el navegador gestione la solicitud
+  }
+  // No guardar en caché el retorno de OAuth (la URL contiene el código de autorización)
+  if (url.searchParams.has('code')) {
+    return;
   }
   event.respondWith(
     caches.open(CACHE_NAME).then(cache => {
